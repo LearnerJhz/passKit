@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "passkit"
+version = "0.1.0"
+description = "Vendor-agnostic Triton TTGIR Pass attribution, ablation, and rule verification toolkit"
+readme = "PLAN.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+pk = "passkit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["passkit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
