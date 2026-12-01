@@ -1,0 +1,12 @@
+- {key: passes.ttgpuir.add_coalesce, decides: [D1.memory], optional: false}
+- {key: passes.ttgpuir.add_accelerate_matmul, decides: [D1.compute], optional: false}
+- {key: passes.ttgpuir.add_remove_layout_conversions, decides: [D1.convert_total, D1.convert_in_loop], overwrites: [D1.memory], optional: false}
+- {key: passes.ttgpuir.add_optimize_thread_locality, decides: [D1.compute], optional: true}
+- {key: passes.ttgpuir.add_optimize_dot_operands, decides: [D1.compute, D2.buffers], optional: true}
+- {key: passes.ttgpuir.add_assign_latencies, decides: [D3], optional: false}
+- {key: passes.ttgpuir.add_schedule_loops, decides: [D3], optional: false}
+- {key: passes.ttgpuir.add_pipeline, decides: [D2.buffers, D2.max_ring_buffers, D3.has_async_copy], optional: false}
+- {key: passes.ttgpuir.add_prefetch, decides: [D5.subslice_prefetch, D5.mma_ops_in_loop], optional: true}
+- {key: passes.ttgpuir.add_coalesce_async_copy, decides: [D3.wait_counts], optional: true}
+- {key: passes.ttgpuir.add_reduce_data_duplication, decides: [D2.buffers], optional: true}
+- {key: passes.ttgpuir.add_reorder_instructions, decides: [D3], optional: true}

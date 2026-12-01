@@ -1,0 +1,5 @@
+- {key: nvidia.passes.ttnvgpuir.add_plan_cta, enabled_on: "cuda all", optional: false}
+- {key: nvidia.passes.hopper.add_hopper_warpspec, enabled_on: "cuda 80-99", optional: true}
+- {key: passes.ttgpuir.add_prefetch, enabled_on: "cuda 80-89", decides: [D5.subslice_prefetch], optional: true}
+- {key: nvidia.passes.ttnvgpuir.add_fence_insertion, enabled_on: "cuda all", optional: false}
+- {key: nvidia.passes.ttnvgpuir.add_lower_mma, enabled_on: "cuda all", optional: false}

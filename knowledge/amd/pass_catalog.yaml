@@ -1,0 +1,8 @@
+- {key: amd.passes.ttgpuir.add_accelerate_matmul, enabled_on: "hip all", decides: [D1.compute], optional: false}
+- {key: amd.passes.ttgpuir.add_optimize_epilogue, enabled_on: "hip all", optional: true}
+- {key: amd.passes.ttgpuir.add_hoist_layout_conversions, enabled_on: "hip all", optional: true}
+- {key: amd.passes.ttgpuir.add_sink_layout_conversions, enabled_on: "hip all", optional: true}
+- {key: amd.passes.ttgpuir.add_schedule_loops, enabled_on: "hip all", decides: [D3], optional: false}
+- {key: amd.passes.ttgpuir.add_pipeline, enabled_on: "hip all", decides: [D2.buffers, D3.has_async_copy], optional: false}
+- {key: amd.passes.ttgpuir.add_in_thread_transpose, enabled_on: "hip gfx942+", optional: true}
+- {key: amd.passes.ttgpuir.add_block_pingpong, enabled_on: "hip pingpong", optional: true}
