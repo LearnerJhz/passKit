@@ -1,0 +1,21 @@
+id: R001
+title: "Assign 1 warp per row in 2D row-reduction tiles when BM >= num_warps and BN >= warp_size * vec"
+status: candidate
+scope: common
+backends: [nvidia, amd]
+pass: passes.ttgpuir.add_coalesce
+landing: A
+root_cause: "① Coalesce prioritizes maximizing warps along contiguous axis BN even when a single warp already saturates vector width, forcing cross-warp shared-memory reduction in tt.reduce(axis=1)."
+features:
+  - {name: tile_shape_and_reduce_axis, source: "TTIR/TTGIR tensor shape & tt.reduce axis", static: true}
+  - {name: num_warps_and_warp_size, source: "module attributes (ttg.num-warps, ttg.threads-per-warp)", static: true}
+  - {name: axis_alignment, source: "AxisInfo divisibility/contiguity", static: true}
+fallback: "Condition unmet -> preserve existing Coalesce warpsPerCTA heuristic (byte-identical)"
+knob: "enable-row-intra-warp-reduce (default: false)"
+expected_blast_radius:
+  nvidia: "2D row-reduction kernels (softmax/layernorm) with BM >= num_warps; eliminates 64B smem & 3 BARs"
+  amd: "Wave64 2D row-reduction kernels with BM >= num_warps; eliminates 32B LDS & cross-wave s_barrier"
+evidence:
+  cases: [softmax]
+  experiments: [20261203-090149-softmax, 20261203-090719-softmax]
+  notes: "DRAM-bandwidth bound at (4096, 1024) on cuda:86 (delta=0.0%); keep gated until validated on L2-resident / fused reduction cases."

@@ -16,7 +16,13 @@ def transpose_k(x_ptr, y_ptr, M, N, BM: tl.constexpr, BN: tl.constexpr):
 
 def build_source(cfg: dict[str, Any], shape: dict[str, int]) -> tuple[Any, dict[str, Any]]:
     sig = {"x_ptr": "*fp16", "y_ptr": "*fp16", "M": "i32", "N": "i32"}
-    return triton.compiler.ASTSource(transpose_k, sig, {"BM": cfg["BM"], "BN": cfg["BN"]}), {"num_warps": cfg["num_warps"], "num_stages": 1}
+    div = [["tt.divisibility", 16]]
+    attrs: dict[tuple[int, ...], list[list[Any]]] = {(0,): div, (1,): div}
+    for idx, dim in ((2, "M"), (3, "N")):
+        if shape.get(dim, 16) % 16 == 0:
+            attrs[(idx,)] = div
+    consts = {"BM": cfg["BM"], "BN": cfg["BN"]}
+    return triton.compiler.ASTSource(transpose_k, sig, consts, attrs=attrs), {"num_warps": cfg["num_warps"], "num_stages": 1}
 
 
 def launch_compiled(ck: Any, inp: dict[str, Any], cfg: dict[str, Any]) -> Any:

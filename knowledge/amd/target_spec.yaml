@@ -1,0 +1,10 @@
+default:
+  warp_size: 64
+  smem_bytes_per_block: 65536
+  smem_banks: 32
+  bank_width_bytes: 4
+  max_regs_per_thread: 256
+  async_global_to_shared: true
+targets:
+  "hip:gfx942": {smem_bytes_per_block: 65536}
+  "hip:gfx950": {smem_bytes_per_block: 163840}

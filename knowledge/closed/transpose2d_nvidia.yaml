@@ -1,0 +1,6 @@
+case: transpose2d
+backend: nvidia
+target: "cuda:86"
+verdict: covered
+experiment: 20261203-090145-transpose2d
+summary: "Triton Coalesce + RemoveLayoutConversions produces identical F2 LinearLayout and SASS stats to Gluon Oracle; timing delta -0.56% (not significant)."

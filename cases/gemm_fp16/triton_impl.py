@@ -27,7 +27,10 @@ def gemm_k(a_ptr, b_ptr, c_ptr, M, N, K, BM: tl.constexpr, BN: tl.constexpr, BK:
 def build_source(cfg: dict[str, Any], shape: dict[str, int]) -> tuple[Any, dict[str, Any]]:
     sig = {"a_ptr": "*fp16", "b_ptr": "*fp16", "c_ptr": "*fp16", "M": "i32", "N": "i32", "K": "i32"}
     div = [["tt.divisibility", 16]]
-    attrs = {(i,): div for i in range(6)}
+    attrs: dict[tuple[int, ...], list[list[Any]]] = {(0,): div, (1,): div, (2,): div}
+    for idx, dim in ((3, "M"), (4, "N"), (5, "K")):
+        if shape.get(dim, 16) % 16 == 0:
+            attrs[(idx,)] = div
     consts = {"BM": cfg["BM"], "BN": cfg["BN"], "BK": cfg["BK"]}
     opts = {"num_warps": cfg["num_warps"], "num_stages": cfg["num_stages"]}
     return triton.compiler.ASTSource(gemm_k, sig, consts, attrs=attrs), opts

@@ -4,7 +4,18 @@ import torch
 
 NAME = "transpose2d"
 CONFIG = {"BM": 64, "BN": 64, "num_warps": 4, "num_stages": 1}
-SHAPES = {"dev": [{"M": 2048, "N": 2048}]}
+CONFIG_SPACE = [
+    {"BM": 64, "BN": 64, "num_warps": 4, "num_stages": 1},
+    {"BM": 32, "BN": 64, "num_warps": 4, "num_stages": 1},
+    {"BM": 64, "BN": 64, "num_warps": 8, "num_stages": 1},
+]
+ASSUMPTIONS: list[str] = []
+SHAPES = {
+    "dev": [{"M": 2048, "N": 2048}],
+    "sweep": [{"M": 1024, "N": 2048}, {"M": 4096, "N": 1024}],
+    "edge": [{"M": 64, "N": 64}, {"M": 513, "N": 777}],
+    "holdout": [{"M": 1536, "N": 2560}],
+}
 TOL = {"atol": 1e-3, "rtol": 1e-3}
 
 

@@ -1,0 +1,6 @@
+case: gemm_fp16
+backend: nvidia
+target: "cuda:86"
+verdict: covered
+experiment: 20261203-090153-gemm_fp16
+summary: "Triton 3.8.0 SoftwarePipeliner chooses 2 ring buffers (16KB smem, higher occupancy on sm86) beating 3-buffer Gluon baseline by 17.3%; dropping Prefetch saves 16 regs (96->80) with 0.0% runtime delta at 64x64x32."

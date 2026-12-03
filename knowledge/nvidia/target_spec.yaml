@@ -1,0 +1,13 @@
+default:
+  warp_size: 32
+  smem_bytes_per_block: 101376
+  smem_banks: 32
+  bank_width_bytes: 4
+  max_regs_per_thread: 255
+  async_global_to_shared: true
+targets:
+  "cuda:80": {smem_bytes_per_block: 166912}
+  "cuda:86": {smem_bytes_per_block: 101376}
+  "cuda:89": {smem_bytes_per_block: 101376}
+  "cuda:90": {smem_bytes_per_block: 232448}
+  "cuda:100": {smem_bytes_per_block: 232448}

@@ -80,6 +80,12 @@ def build_source(cfg: dict[str, Any], shape: dict[str, int], features: dict[str,
     return GluonASTSource(gemm_nv_k, sig, consts, attrs={(i,): div for i in range(6)}), {"num_warps": 4, "num_stages": 3}
 
 
+def launch_compiled(ck: Any, inp: dict[str, Any], cfg: dict[str, Any]) -> Any:
+    m, n, k = int(inp["M"]), int(inp["N"]), int(inp["K"])
+    ck[(triton.cdiv(m, cfg["BM"]), triton.cdiv(n, cfg["BN"]), 1)](inp["a"], inp["b"], inp["c"], m, n, k)
+    return inp["c"]
+
+
 def run(inp: dict[str, Any], cfg: dict[str, Any], features: dict[str, Any]) -> Any:
     m, n, k = int(inp["M"]), int(inp["N"]), int(inp["K"])
     gemm_nv_k[(triton.cdiv(m, cfg["BM"]), triton.cdiv(n, cfg["BN"]))](
