@@ -42,17 +42,34 @@ class BackendAdapter:
     def asm_stats(self, asm_text: str, bin_bytes: bytes) -> dict[str, Any] | None:
         return None
 
+    def sanitizers(self) -> list[str]:
+        return []
 
-def _load_builtin() -> dict[str, BackendAdapter]:
+    def run_sanitizer(self, py_cmd: list[str]) -> dict[str, Any]:
+        return {"ran": False, "reason": "no sanitizer configured"}
+
+
+_EXTRA_ADAPTERS: dict[str, BackendAdapter] = {}
+
+
+def register_adapter(adapter: BackendAdapter) -> None:
+    _EXTRA_ADAPTERS[adapter.name] = adapter
+
+
+def unregister_adapter(name: str) -> None:
+    _EXTRA_ADAPTERS.pop(name, None)
+
+
+def _all_adapters() -> dict[str, BackendAdapter]:
     from .amd import AmdAdapter
     from .nvidia import NvidiaAdapter
 
-    return {"nvidia": NvidiaAdapter(), "amd": AmdAdapter()}
+    return {"nvidia": NvidiaAdapter(), "amd": AmdAdapter(), **_EXTRA_ADAPTERS}
 
 
 def list_adapters() -> list[BackendAdapter]:
     out = []
-    for a in _load_builtin().values():
+    for a in _all_adapters().values():
         t0 = a.targets()[0]
         if any(b.compiler.supports_target(t0) for b in triton.backends.backends.values()):
             out.append(a)
@@ -60,7 +77,7 @@ def list_adapters() -> list[BackendAdapter]:
 
 
 def get_adapter(name: str | None = None) -> BackendAdapter:
-    reg = _load_builtin()
+    reg = _all_adapters()
     if name:
         return reg[name]
     for a in list_adapters():

@@ -1,4 +1,4 @@
-"""Case/Oracle loader and experiment tracing."""
+"""Case/Oracle loader (supporting Python Gluon and TTGIR file Oracles) and experiment tracing."""
 
 from __future__ import annotations
 
@@ -26,6 +26,22 @@ def _load_mod(path: Path, name: str) -> ModuleType:
     return mod
 
 
+class TtgirFileOracle:
+    """Fallback Oracle backed by a static `.ttgir` file for platforms without Gluon."""
+
+    KIND = "ttgir_file"
+    FEATURES: dict[str, Any] = {}
+    TRITON_EQUIV: dict[str, Any] = {}
+
+    def __init__(self, path: Path, default_opts: dict[str, Any]) -> None:
+        self.path = path
+        self.default_opts = default_opts
+
+    def build_source(self, cfg: dict[str, Any], shape: dict[str, int], features: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+        opts = {"num_warps": cfg.get("num_warps", self.default_opts.get("num_warps", 4)), "num_stages": cfg.get("num_stages", 1)}
+        return str(self.path), opts
+
+
 class CaseBundle:
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
@@ -33,12 +49,19 @@ class CaseBundle:
         self.triton = _load_mod(self.root / "triton_impl.py", f"pk_{root.name}_triton")
         self.name: str = getattr(self.spec, "NAME", root.name)
         self.config: dict[str, Any] = dict(self.spec.CONFIG)
+        self.config_space: list[dict[str, Any]] = [dict(c) for c in getattr(self.spec, "CONFIG_SPACE", [self.config])]
+        self.assumptions: list[str] = list(getattr(self.spec, "ASSUMPTIONS", []))
         self.shapes: dict[str, list[dict[str, int]]] = dict(self.spec.SHAPES)
         self.tol: dict[str, float] = dict(getattr(self.spec, "TOL", {"atol": 1e-2, "rtol": 1e-2}))
 
-    def load_oracle(self, backend_name: str) -> ModuleType | None:
-        p = self.root / "oracle" / f"{backend_name}.py"
-        return _load_mod(p, f"pk_{self.name}_oracle_{backend_name}") if p.exists() else None
+    def load_oracle(self, backend_name: str) -> Any | None:
+        py_p = self.root / "oracle" / f"{backend_name}.py"
+        if py_p.exists():
+            return _load_mod(py_p, f"pk_{self.name}_oracle_{backend_name}")
+        ir_p = self.root / "oracle" / f"{backend_name}.ttgir"
+        if ir_p.exists():
+            return TtgirFileOracle(ir_p, self.config)
+        return None
 
 
 def load_case(name_or_path: str | Path, ws: Path | None = None) -> CaseBundle:

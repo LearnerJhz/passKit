@@ -1,4 +1,4 @@
-"""NVIDIA backend adapter (~75 lines)."""
+"""NVIDIA backend adapter (~95 lines, L0-L3 with SASS/PTX stats and compute-sanitizer)."""
 
 from __future__ import annotations
 
@@ -65,9 +65,21 @@ class NvidiaAdapter(BackendAdapter):
         return base
 
     def asm_stats(self, asm_text: str, bin_bytes: bytes) -> dict[str, Any] | None:
+        if sass := self._cuobjdump(bin_bytes, "-sass"):
+            return {
+                "source": "sass",
+                "gmem_load": len(re.findall(r"\bLDG(?!STS)\b", sass)),
+                "gmem_store": len(re.findall(r"\bSTG\b", sass)),
+                "async_copy": len(re.findall(r"\b(?:LDGSTS|UTMALDG)\b", sass)),
+                "smem_load": len(re.findall(r"\b(?:LDS|LDSM)\b", sass)),
+                "smem_store": len(re.findall(r"\bSTS\b", sass)),
+                "mma": len(re.findall(r"\b(?:HMMA|WGMMA|HGMMA|QGMMA|IGMMA|UTCHMMA)\b", sass)),
+                "barrier": len(re.findall(r"\b(?:BAR|DEPBAR)\b", sass)),
+            }
         if not asm_text:
             return None
         return {
+            "source": "ptx",
             "gmem_load": len(re.findall(r"\bld\.global\b", asm_text)),
             "gmem_store": len(re.findall(r"\bst\.global\b", asm_text)),
             "async_copy": len(re.findall(r"\bcp\.async\b", asm_text)),
@@ -76,3 +88,16 @@ class NvidiaAdapter(BackendAdapter):
             "mma": len(re.findall(r"\b(?:mma\.sync|wgmma\.mma_async|tcgen05\.mma)\b", asm_text)),
             "barrier": len(re.findall(r"\b(?:bar\.sync|barrier\.sync|cp\.async\.wait_group)\b", asm_text)),
         }
+
+    def sanitizers(self) -> list[str]:
+        return ["compute-sanitizer"] if shutil.which("compute-sanitizer") else []
+
+    def run_sanitizer(self, py_cmd: list[str]) -> dict[str, Any]:
+        exe = shutil.which("compute-sanitizer")
+        if not exe:
+            return {"ran": False, "reason": "compute-sanitizer not found"}
+        res = subprocess.run(
+            [exe, "--tool", "synccheck", "--error-exitcode=99", *py_cmd],
+            capture_output=True, text=True, check=False, timeout=120,
+        )
+        return {"ran": True, "tool": "synccheck", "passed": res.returncode == 0, "returncode": res.returncode}
